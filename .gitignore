@@ -1,4 +1,5 @@
 .build/
 Nocturne.app/
+Nocturne.zip
 *.dmg
 .DS_Store

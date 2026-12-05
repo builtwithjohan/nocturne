@@ -38,7 +38,22 @@ there for when a track is slightly off.
 > Nocturne does **not** use Spotify's private lyrics endpoint or scrape Musixmatch —
 > both need your login cookie or break terms of service.
 
-## Build & run
+## Install (easiest — no Xcode, no building)
+
+Paste this one line into **Terminal** and press return:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/builtwithjohan/nocturne/main/install.sh | bash
+```
+
+It downloads the prebuilt app, installs it, and launches it. Look for the **♪**
+icon in your menu bar (top-right). Play a song in Spotify or Apple Music, then
+click **OK** when macOS asks to let Nocturne read what's playing. That's it.
+
+The app is a universal build (Apple Silicon + Intel) and ad-hoc signed; it needs
+no account and collects nothing.
+
+## Build from source
 
 Requires the Swift toolchain (Xcode Command Line Tools — no full Xcode needed).
 Install those with `xcode-select --install` if you don't have them.

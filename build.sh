@@ -7,11 +7,17 @@ cd "$(dirname "$0")"
 CONFIG="${1:-release}"
 APP="Nocturne.app"
 
-echo "→ swift build -c $CONFIG"
-swift build -c "$CONFIG"
+# Build a universal binary so the app runs on both Apple Silicon and Intel Macs.
+echo "→ swift build -c $CONFIG (universal: arm64 + x86_64)"
+swift build -c "$CONFIG" --arch arm64 --arch x86_64
 
-BIN=".build/$CONFIG/Nocturne"
-[ -f "$BIN" ] || { echo "build failed: $BIN missing"; exit 1; }
+case "$CONFIG" in
+  debug) PROD=Debug ;;
+  *)     PROD=Release ;;
+esac
+BIN=".build/apple/Products/$PROD/Nocturne"
+[ -f "$BIN" ] || BIN=".build/$CONFIG/Nocturne"   # fallback (single-arch layout)
+[ -f "$BIN" ] || { echo "build failed: Nocturne binary missing"; exit 1; }
 
 echo "→ assembling $APP"
 rm -rf "$APP"
