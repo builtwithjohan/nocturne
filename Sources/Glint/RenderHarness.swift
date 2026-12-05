@@ -18,9 +18,10 @@ enum RenderHarness {
         let style = GlintStyle(rawValue: styleID) ?? .kinetic
         let settings = Settings.shared
 
-        // Three moments inside the first two lines to show lighting progress.
-        let times: [Double] = [0.9, 1.6, 3.3]
-        let frame = CGSize(width: 1000, height: 220)
+        // Three moments spread across lines to show progression (and, for the
+        // Messages style, the thread building up).
+        let times: [Double] = [1.6, 5.0, 8.0]
+        let frame = CGSize(width: 1000, height: 300)
 
         let strip = VStack(spacing: 0) {
             ForEach(Array(times.enumerated()), id: \.offset) { _, t in
@@ -60,6 +61,12 @@ enum RenderHarness {
         switch style {
         case .sweep:
             SweepStyle(lyrics: demo, lineIndex: demo.lineIndex(at: time), time: time)
+        case .constellation:
+            ConstellationStyle(lyrics: demo, lineIndex: demo.lineIndex(at: time), time: time)
+        case .stacked:
+            StackedStyle(lyrics: demo, lineIndex: demo.lineIndex(at: time), time: time, artworkURL: nil)
+        case .messages:
+            MessagesStyle(lyrics: demo, lineIndex: demo.lineIndex(at: time), time: time)
         case .karaoke:
             KaraokeStyle(lyrics: demo, lineIndex: demo.lineIndex(at: time), time: time)
         case .kinetic:

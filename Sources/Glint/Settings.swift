@@ -1,14 +1,20 @@
 import SwiftUI
 
 enum GlintStyle: String, CaseIterable, Identifiable {
-    case sweep       // color fills across each word left→right as it's sung
-    case kinetic     // current line large & centered, words blur-fade in
-    case karaoke     // one slim clean line, each word lights as it is sung
+    case sweep         // color fills across each word left→right as it's sung
+    case constellation // words scattered as a star-map, sung word brightens (reel hero)
+    case stacked       // big words stacked over blurred album art
+    case messages      // lyric lines as alternating iMessage bubbles (Native Design)
+    case kinetic       // current line large & centered, words blur-fade in
+    case karaoke       // one slim clean line, each word lights as it is sung
 
     var id: String { rawValue }
     var label: String {
         switch self {
         case .sweep: return "Sweep"
+        case .constellation: return "Constellation"
+        case .stacked: return "Stacked"
+        case .messages: return "Messages"
         case .kinetic: return "Kinetic"
         case .karaoke: return "Karaoke"
         }

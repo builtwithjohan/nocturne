@@ -65,9 +65,17 @@ the menu):
 
 ## Status / scope
 
-- **Styles:** Sweep (default — color fills across each word left→right, the
-  classic karaoke wipe), Kinetic (large line + faint next line, words blur-fade
-  in), Karaoke (one slim clean line).
+- **Styles** (menu picker):
+  - **Sweep** (default) — color fills across each word left→right, the classic
+    karaoke wipe.
+  - **Constellation** — words scattered as a star-map joined by thin lines, the
+    sung word brightens and bolds. (Matches Verci's reel hero shot.)
+  - **Stacked** — big words stacked vertically over the blurred album art
+    (Spotify artwork; dark gradient otherwise).
+  - **Messages** — lyric lines as alternating iMessage bubbles (grey left / blue
+    right) building into a thread. (Verci's "Native Design".)
+  - **Kinetic** — large current line + faint next line, words blur-fade in.
+  - **Karaoke** — one slim clean line.
 - **Controls:** style, font, size, text/highlight colors, screen position,
   show-while-paused, ±timing nudge, status checklist.
 - **Lock screen:** v1 draws over the **desktop**. Whether the overlay also shows

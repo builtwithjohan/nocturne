@@ -80,6 +80,10 @@ struct OverlayView: View {
             let idx = lyrics.lineIndex(at: time)
             switch settings.style {
             case .sweep: SweepStyle(lyrics: lyrics, lineIndex: idx, time: time)
+            case .constellation: ConstellationStyle(lyrics: lyrics, lineIndex: idx, time: time)
+            case .stacked: StackedStyle(lyrics: lyrics, lineIndex: idx, time: time,
+                                        artworkURL: engine.track?.artworkURL)
+            case .messages: MessagesStyle(lyrics: lyrics, lineIndex: idx, time: time)
             case .karaoke: KaraokeStyle(lyrics: lyrics, lineIndex: idx, time: time)
             case .kinetic: KineticStyle(lyrics: lyrics, lineIndex: idx, time: time)
             }
@@ -272,6 +276,210 @@ struct SweepWord: View {
                     .opacity(progress <= 0.001 ? 0 : 1)
             }
             .fixedSize()
+    }
+}
+
+// MARK: - Constellation: words as a star-map, sung word brightens (reel hero)
+
+/// Tiny deterministic RNG so each line's layout is stable frame-to-frame.
+private struct Seeded {
+    var s: UInt64
+    init(seed: UInt64) { s = (seed &* 2654435761) | 1 }
+    mutating func next() -> UInt64 { s ^= s << 13; s ^= s >> 7; s ^= s << 17; return s }
+    mutating func unit() -> Double { Double(next() % 100000) / 100000.0 }
+}
+
+struct ConstellationStyle: View {
+    @EnvironmentObject var settings: Settings
+    let lyrics: SyncedLyrics
+    let lineIndex: Int?
+    let time: Double
+
+    var body: some View {
+        GeometryReader { geo in
+            ZStack {
+                if let i = lineIndex, lyrics.lines.indices.contains(i),
+                   !lyrics.lines[i].words.isEmpty {
+                    let line = lyrics.lines[i]
+                    let pts = positions(count: line.words.count, in: geo.size, seed: i)
+                    let active = activeIndex(line.words)
+
+                    Canvas { ctx, _ in
+                        guard pts.count > 1 else { return }
+                        var path = Path()
+                        path.move(to: pts[0])
+                        for k in 1..<pts.count { path.addLine(to: pts[k]) }
+                        ctx.stroke(path, with: .color(Color(hex: settings.textColorHex).opacity(0.18)),
+                                   style: StrokeStyle(lineWidth: 1, lineCap: .round, lineJoin: .round))
+                    }
+
+                    ForEach(Array(line.words.enumerated()), id: \.offset) { k, w in
+                        let sung = time >= w.start
+                        let isActive = (k == active)
+                        Text(w.text)
+                            .font(settings.resolvedFont(size: (isActive ? 27 : 22) * settings.sizeScale,
+                                                        weight: isActive ? .bold : .medium))
+                            .foregroundStyle(sung ? Color(hex: settings.highlightColorHex)
+                                                  : Color(hex: settings.textColorHex))
+                            .opacity(sung ? (isActive ? 1 : 0.9) : 0.28)
+                            .scaleEffect(isActive ? 1.08 : 1)
+                            .shadow(color: .black.opacity(0.6), radius: 8, y: 1)
+                            .position(pts[k])
+                            .animation(.easeOut(duration: 0.2), value: isActive)
+                    }
+                    .id(i)
+                    .transition(.opacity)
+                }
+            }
+            .animation(.easeInOut(duration: 0.4), value: lineIndex)
+        }
+    }
+
+    private func activeIndex(_ words: [LyricWord]) -> Int {
+        var idx = 0
+        for (k, w) in words.enumerated() where time >= w.start { idx = k }
+        return idx
+    }
+
+    private func positions(count: Int, in size: CGSize, seed: Int) -> [CGPoint] {
+        guard count > 0 else { return [] }
+        var rng = Seeded(seed: UInt64(seed + 1))
+        let insetX = size.width * 0.20, insetY = size.height * 0.28
+        let w = max(1, size.width - insetX * 2), h = max(1, size.height - insetY * 2)
+        var pts: [CGPoint] = []
+        for k in 0..<count {
+            let fx = count == 1 ? 0.5 : Double(k) / Double(count - 1)
+            let jx = (rng.unit() - 0.5) * 0.12
+            let jy = (rng.unit() - 0.5) * 0.9
+            let x = insetX + w * min(1, max(0, fx + jx))
+            let y = insetY + h * (0.5 + jy)
+            pts.append(CGPoint(x: x, y: y))
+        }
+        return pts
+    }
+}
+
+// MARK: - Stacked: big words stacked over blurred album art
+
+struct StackedStyle: View {
+    @EnvironmentObject var settings: Settings
+    let lyrics: SyncedLyrics
+    let lineIndex: Int?
+    let time: Double
+    let artworkURL: String?
+
+    var body: some View {
+        GeometryReader { geo in
+            ZStack {
+                background(size: geo.size)
+                if let i = lineIndex, lyrics.lines.indices.contains(i),
+                   !lyrics.lines[i].words.isEmpty {
+                    let words = lyrics.lines[i].words
+                    let size = fontSize(for: words.count)
+                    VStack(alignment: .leading, spacing: size * 0.08) {
+                        ForEach(Array(words.enumerated()), id: \.offset) { _, w in
+                            let sung = time >= w.start
+                            Text(w.text)
+                                .font(settings.resolvedFont(size: size, weight: .heavy))
+                                .foregroundStyle(sung ? Color(hex: settings.highlightColorHex)
+                                                      : Color(hex: settings.textColorHex).opacity(0.5))
+                                .shadow(color: .black.opacity(0.7), radius: 10, y: 2)
+                        }
+                    }
+                    .frame(maxWidth: geo.size.width, alignment: .leading)
+                    .padding(.horizontal, 24)
+                    .id(i)
+                    .transition(.asymmetric(insertion: .opacity.combined(with: .offset(y: 24)),
+                                            removal: .opacity))
+                }
+            }
+            .animation(.spring(response: 0.5, dampingFraction: 0.85), value: lineIndex)
+        }
+    }
+
+    private func fontSize(for count: Int) -> CGFloat {
+        let base: CGFloat = 50
+        let scaled = count > 5 ? base * 5 / CGFloat(count) : base
+        return max(24, scaled) * settings.sizeScale
+    }
+
+    @ViewBuilder private func background(size: CGSize) -> some View {
+        if let s = artworkURL, let url = URL(string: s) {
+            AsyncImage(url: url) { phase in
+                if let img = phase.image {
+                    img.resizable().scaledToFill()
+                        .frame(width: size.width, height: size.height)
+                        .clipped().blur(radius: 34).overlay(Color.black.opacity(0.45))
+                } else {
+                    darkGradient
+                }
+            }
+            .frame(width: size.width, height: size.height)
+        } else {
+            darkGradient
+        }
+    }
+
+    private var darkGradient: some View {
+        LinearGradient(colors: [Color(white: 0.10), Color(white: 0.03)],
+                       startPoint: .topLeading, endPoint: .bottomTrailing)
+    }
+}
+
+// MARK: - Messages: lyric lines as alternating iMessage bubbles (Native Design)
+
+struct MessagesStyle: View {
+    @EnvironmentObject var settings: Settings
+    let lyrics: SyncedLyrics
+    let lineIndex: Int?
+    let time: Double
+
+    private let blue = Color(red: 0.04, green: 0.52, blue: 1.0)   // iMessage blue
+    private let grey = Color(white: 0.24)
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            if let cur = lineIndex {
+                let shown = recentLines(upTo: cur)
+                ForEach(shown, id: \.self) { i in
+                    bubble(for: i, isCurrent: i == cur)
+                        .transition(.asymmetric(
+                            insertion: .move(edge: .bottom).combined(with: .opacity),
+                            removal: .opacity))
+                }
+            }
+        }
+        .frame(maxWidth: 560, alignment: .leading)
+        .animation(.spring(response: 0.45, dampingFraction: 0.82), value: lineIndex)
+    }
+
+    /// Up to the 4 most recent non-empty lines, oldest first.
+    private func recentLines(upTo cur: Int) -> [Int] {
+        var out: [Int] = []
+        var i = cur
+        while i >= 0 && out.count < 4 {
+            if lyrics.lines.indices.contains(i), !lyrics.lines[i].words.isEmpty { out.append(i) }
+            i -= 1
+        }
+        return out.reversed()
+    }
+
+    @ViewBuilder private func bubble(for i: Int, isCurrent: Bool) -> some View {
+        let rightSide = (i % 2 == 1)
+        HStack {
+            if rightSide { Spacer(minLength: 40) }
+            Text(lyrics.lines[i].text)
+                .font(settings.resolvedFont(size: 19 * settings.sizeScale, weight: .medium))
+                .foregroundStyle(.white)
+                .padding(.vertical, 9).padding(.horizontal, 14)
+                .background(
+                    RoundedRectangle(cornerRadius: 18, style: .continuous)
+                        .fill(rightSide ? blue : grey))
+                .shadow(color: .black.opacity(0.35), radius: 6, y: 2)
+                .opacity(isCurrent ? 1 : 0.55)
+                .scaleEffect(isCurrent ? 1 : 0.98, anchor: rightSide ? .trailing : .leading)
+            if !rightSide { Spacer(minLength: 40) }
+        }
     }
 }
 

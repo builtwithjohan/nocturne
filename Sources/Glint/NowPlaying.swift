@@ -29,6 +29,7 @@ struct NowPlaying: Equatable {
     var durationSec: Double
     var positionSec: Double
     var isPlaying: Bool
+    var artworkURL: String? = nil
 
     /// Identity of the track for change detection (position excluded).
     var trackKey: String { "\(source.rawValue)|\(title)|\(artist)|\(album)|\(Int(durationSec.rounded()))" }
@@ -92,6 +93,10 @@ final class NowPlayingReader: @unchecked Sendable {
 
     private func scriptSource(_ source: PlayerSource) -> String {
         let u = "(ASCII character 31)"
+        // Spotify exposes an artwork URL; Apple Music's artwork is binary, so skip it.
+        let artLine = source == .spotify
+            ? "try\n                    set theArt to (artwork url of t) as text\n                on error\n                    set theArt to \"\"\n                end try"
+            : "set theArt to \"\""
         // duration: Spotify = ms, Music = seconds. player position: seconds for both.
         return """
         tell \(source.scriptTarget)
@@ -108,7 +113,8 @@ final class NowPlayingReader: @unchecked Sendable {
                 set theAlbum to (album of t) as text
                 set theDur to (duration of t) as text
                 set thePos to (player position) as text
-                return theName & \(u) & theArtist & \(u) & theAlbum & \(u) & theDur & \(u) & thePos & \(u) & ps
+                \(artLine)
+                return theName & \(u) & theArtist & \(u) & theAlbum & \(u) & theDur & \(u) & thePos & \(u) & ps & \(u) & theArt
             on error
                 return "IDLE"
             end try
@@ -151,13 +157,15 @@ final class NowPlayingReader: @unchecked Sendable {
         let rawDur = num(fields[3])
         let pos = num(fields[4])
         let state = fields[5].lowercased()
+        let art = fields.count > 6 ? fields[6].trimmingCharacters(in: .whitespaces) : ""
 
         let durSec = source == .spotify ? rawDur / 1000.0 : rawDur
         guard !title.isEmpty, durSec > 0 else { return .idle }
 
         let np = NowPlaying(
             source: source, title: title, artist: artist, album: album,
-            durationSec: durSec, positionSec: pos, isPlaying: state == "playing"
+            durationSec: durSec, positionSec: pos, isPlaying: state == "playing",
+            artworkURL: art.hasPrefix("http") ? art : nil
         )
         return state == "playing" ? .playing(np) : .paused(np)
     }
