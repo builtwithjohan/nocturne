@@ -3,13 +3,13 @@
 <plist version="1.0">
 <dict>
     <key>CFBundleName</key>
-    <string>Glint</string>
+    <string>Nocturne</string>
     <key>CFBundleDisplayName</key>
-    <string>Glint</string>
+    <string>Nocturne</string>
     <key>CFBundleIdentifier</key>
-    <string>xyz.glint.lyrics</string>
+    <string>xyz.nocturne.lyrics</string>
     <key>CFBundleExecutable</key>
-    <string>Glint</string>
+    <string>Nocturne</string>
     <key>CFBundlePackageType</key>
     <string>APPL</string>
     <key>CFBundleShortVersionString</key>
@@ -21,7 +21,7 @@
     <key>LSUIElement</key>
     <true/>
     <key>NSAppleEventsUsageDescription</key>
-    <string>Glint reads the currently playing track from Spotify and Apple Music so it can show synced lyrics on screen.</string>
+    <string>Nocturne reads the currently playing track from Spotify and Apple Music so it can show synced lyrics on screen.</string>
     <key>NSHumanReadableCopyright</key>
     <string>Open source. Lyrics from LRCLIB.</string>
     <key>NSHighResolutionCapable</key>

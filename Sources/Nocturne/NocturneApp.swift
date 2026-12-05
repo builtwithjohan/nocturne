@@ -3,13 +3,13 @@ import AppKit
 import Combine
 
 @main
-struct GlintApp: App {
+struct NocturneApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var delegate
     @StateObject private var engine = LyricsEngine.shared
     @StateObject private var settings = Settings.shared
 
     var body: some Scene {
-        MenuBarExtra("Glint", systemImage: "music.note.list") {
+        MenuBarExtra("Nocturne", systemImage: "music.note.list") {
             MenuContent()
                 .environmentObject(engine)
                 .environmentObject(settings)
@@ -24,7 +24,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var bag = Set<AnyCancellable>()
 
     func applicationDidFinishLaunching(_ notification: Notification) {
-        // Offscreen style render for verification:  Glint --render <style> <out.png>
+        // Offscreen style render for verification:  Nocturne --render <style> <out.png>
         let args = CommandLine.arguments
         if let i = args.firstIndex(of: "--render"), args.count > i + 2 {
             RenderHarness.run(styleID: args[i + 1], outPath: args[i + 2])

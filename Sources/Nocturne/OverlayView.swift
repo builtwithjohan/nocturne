@@ -1,5 +1,5 @@
 import SwiftUI
-import GlintCore
+import NocturneCore
 
 /// Soft 0→1 ease used for every word so nothing pops in hard.
 private func smoothstep(_ x: Double) -> Double {
@@ -327,10 +327,16 @@ struct ConstellationStyle: View {
                         for k in 0..<pts.count {
                             let sung = time >= line.words[k].start
                             guard sung || k <= active + 2 else { continue }
-                            let r: CGFloat = sung ? 2.6 : 1.8
-                            let rect = CGRect(x: pts[k].x - r, y: pts[k].y - r, width: r * 2, height: r * 2)
-                            ctx.fill(Path(ellipseIn: rect),
-                                     with: .color(sung ? hi.opacity(0.95) : tx.opacity(0.35)))
+                            let isActive = (k == active)
+                            let c = pts[k]
+                            if sung {   // soft glow so the node reads as a star
+                                let g: CGFloat = isActive ? 15 : 9
+                                ctx.fill(Path(ellipseIn: CGRect(x: c.x - g, y: c.y - g, width: g * 2, height: g * 2)),
+                                         with: .color(hi.opacity(isActive ? 0.30 : 0.16)))
+                            }
+                            let r: CGFloat = isActive ? 3.6 : (sung ? 2.4 : 1.6)
+                            ctx.fill(Path(ellipseIn: CGRect(x: c.x - r, y: c.y - r, width: r * 2, height: r * 2)),
+                                     with: .color(sung ? hi.opacity(1) : tx.opacity(0.3)))
                         }
                     }
 
@@ -381,7 +387,7 @@ struct ConstellationStyle: View {
             let availW = size.width * 0.72
             let availH = size.height * 0.92
             let base = min(availW, availH)
-            let sx = min(availW, base * 1.9)   // allow horizontal spread
+            let sx = min(availW, base * 1.4)   // mild horizontal spread, keep shape
             let sy = base
             let ox = (size.width - sx) / 2
             let oy = (size.height - sy) / 2

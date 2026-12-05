@@ -1,6 +1,6 @@
 import AppKit
 import SwiftUI
-import GlintCore
+import NocturneCore
 
 /// State shown in the menu-bar status checklist.
 struct StatusInfo: Equatable {
@@ -43,7 +43,7 @@ final class LyricsEngine: ObservableObject {
     private let settings = Settings.shared
 
     private var pollTimer: Timer?
-    private let pollQueue = DispatchQueue(label: "glint.poll")
+    private let pollQueue = DispatchQueue(label: "nocturne.poll")
     private var polling = false
 
     private var currentTrackKey: String? = nil
@@ -52,7 +52,7 @@ final class LyricsEngine: ObservableObject {
     private init() {
         let cacheDir = FileManager.default
             .urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-            .appendingPathComponent("Glint/LyricsCache", isDirectory: true)
+            .appendingPathComponent("Nocturne/LyricsCache", isDirectory: true)
         provider = LRCLIBProvider(cacheDirectory: cacheDir)
     }
 
@@ -90,7 +90,7 @@ final class LyricsEngine: ObservableObject {
         fetchTask?.cancel(); fetchTask = nil
         demoAnchor = PlaybackClock.monotonicNow()
         lyrics = demoLyrics
-        track = NowPlaying(source: .spotify, title: "Preview", artist: "Glint",
+        track = NowPlaying(source: .spotify, title: "Preview", artist: "Nocturne",
                            album: "", durationSec: demoLoop, positionSec: 0, isPlaying: true)
     }
 
@@ -118,6 +118,20 @@ final class LyricsEngine: ObservableObject {
     }
 
     private func apply(_ snap: PlayerSnapshot) {
+        // While the screen is locked, reading the player via Apple Events can
+        // fail or return idle; don't blank the lyrics — keep showing the last
+        // track so they stay on the lock screen.
+        if ScreenLock.isLocked() {
+            switch snap {
+            case .playing(let np), .paused(let np):
+                clock.update(position: np.positionSec, isPlaying: np.isPlaying)
+                setTrack(np)
+            default:
+                break   // keep current track/lyrics frozen
+            }
+            return
+        }
+
         var s = StatusInfo()
         switch snap {
         case .noApp:

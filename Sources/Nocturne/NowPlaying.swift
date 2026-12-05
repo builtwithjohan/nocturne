@@ -1,5 +1,5 @@
 import AppKit
-import GlintCore
+import NocturneCore
 
 enum PlayerSource: String {
     case spotify = "Spotify"

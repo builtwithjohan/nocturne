@@ -1,5 +1,5 @@
 import Foundation
-import GlintCore
+import NocturneCore
 
 // Minimal assertion harness (XCTest is unavailable without full Xcode).
 var failures = 0
@@ -191,11 +191,11 @@ group("constellation catalog") {
     expect(ConstellationCatalog.pick(wordCount: 99, seed: 0) == nil, "no shape for huge lines")
 }
 
-// Optional live end-to-end check against LRCLIB:  GLINT_LIVE=1 swift run GlintCoreTests
-if ProcessInfo.processInfo.environment["GLINT_LIVE"] == "1" {
+// Optional live end-to-end check against LRCLIB:  NOCTURNE_LIVE=1 swift run NocturneCoreTests
+if ProcessInfo.processInfo.environment["NOCTURNE_LIVE"] == "1" {
     print("• LIVE LRCLIB fetch")
     let tmp = URL(fileURLWithPath: NSTemporaryDirectory())
-        .appendingPathComponent("glint-live-\(UUID().uuidString)")
+        .appendingPathComponent("nocturne-live-\(UUID().uuidString)")
     let provider = LRCLIBProvider(cacheDirectory: tmp)
     let sem = DispatchSemaphore(value: 0)
     var line = "?"

@@ -28,7 +28,7 @@ struct MenuContent: View {
     private var header: some View {
         HStack {
             Image(systemName: "music.note")
-            Text("Glint").font(.headline)
+            Text("Nocturne").font(.headline)
             Spacer()
             Toggle("", isOn: $settings.enabled).labelsHidden().toggleStyle(.switch)
         }
@@ -86,7 +86,7 @@ struct MenuContent: View {
         HStack {
             Text("Style").font(.callout)
             Picker("", selection: $settings.styleID) {
-                ForEach(GlintStyle.allCases) { s in Text(s.label).tag(s.rawValue) }
+                ForEach(NocturneStyle.allCases) { s in Text(s.label).tag(s.rawValue) }
             }
             .labelsHidden()                       // dropdown (menu) — fits 6 styles
             Spacer(minLength: 8)
@@ -157,7 +157,7 @@ struct MenuContent: View {
         HStack {
             Text("LRCLIB · open source").font(.caption2).foregroundStyle(.secondary)
             Spacer()
-            Button("Quit Glint") { NSApp.terminate(nil) }
+            Button("Quit Nocturne") { NSApp.terminate(nil) }
         }
     }
 

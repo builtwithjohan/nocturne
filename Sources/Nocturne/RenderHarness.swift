@@ -1,9 +1,9 @@
 import SwiftUI
 import AppKit
-import GlintCore
+import NocturneCore
 
 /// Offscreen renderer for verifying style appearance without capturing the
-/// screen. Invoked with:  Glint --render <style> <out.png>
+/// screen. Invoked with:  Nocturne --render <style> <out.png>
 /// It draws the demo lyrics at three moments so word-by-word lighting is visible.
 @MainActor
 enum RenderHarness {
@@ -32,7 +32,7 @@ enum RenderHarness {
     }
 
     static func run(styleID: String, outPath: String) {
-        let style = GlintStyle(rawValue: styleID) ?? .kinetic
+        let style = NocturneStyle(rawValue: styleID) ?? .kinetic
         let settings = Settings.shared
 
         // Three moments spread across lines to show progression (and, for the
@@ -74,7 +74,7 @@ enum RenderHarness {
     }
 
     @ViewBuilder
-    static func frameView(style: GlintStyle, time: Double) -> some View {
+    static func frameView(style: NocturneStyle, time: Double) -> some View {
         switch style {
         case .sweep:
             SweepStyle(lyrics: demo, lineIndex: demo.lineIndex(at: time), time: time)

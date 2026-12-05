@@ -1,6 +1,6 @@
 import SwiftUI
 
-enum GlintStyle: String, CaseIterable, Identifiable {
+enum NocturneStyle: String, CaseIterable, Identifiable {
     case sweep         // color fills across each word left→right as it's sung
     case constellation // words scattered as a star-map, sung word brightens (reel hero)
     case stacked       // big words stacked over blurred album art
@@ -46,7 +46,7 @@ final class Settings: ObservableObject {
     @Published var showWhenPaused: Bool { didSet { d.set(showWhenPaused, forKey: "showWhenPaused") } }
     @Published var showOnLockScreen: Bool { didSet { d.set(showOnLockScreen, forKey: "showOnLockScreen") } }
 
-    var style: GlintStyle { GlintStyle(rawValue: styleID) ?? .karaoke }
+    var style: NocturneStyle { NocturneStyle(rawValue: styleID) ?? .karaoke }
     var anchor: OverlayAnchor { OverlayAnchor(rawValue: anchorID) ?? .bottom }
 
     /// Fonts offered in the menu (SF Pro + a few elegant system faces).
@@ -62,7 +62,7 @@ final class Settings: ObservableObject {
 
     private init() {
         enabled = (d.object(forKey: "enabled") as? Bool) ?? true
-        styleID = (d.string(forKey: "styleID")) ?? GlintStyle.constellation.rawValue
+        styleID = (d.string(forKey: "styleID")) ?? NocturneStyle.constellation.rawValue
         fontName = (d.string(forKey: "fontName")) ?? "SF Pro Rounded"
         sizeScale = (d.object(forKey: "sizeScale") as? Double) ?? 1.0
         textColorHex = (d.string(forKey: "textColorHex")) ?? "#FFFFFF"

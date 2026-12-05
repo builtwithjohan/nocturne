@@ -27,9 +27,18 @@ final class OverlayPanel: NSPanel {
 
     /// Normal floating level (above windows, below the lock screen).
     static let normalLevel = NSWindow.Level.screenSaver
-    /// Shield level: the public level that appears over the lock screen. (macOS
-    /// still hides shield-level windows during the actual password/Touch ID step.)
-    static let lockLevel = NSWindow.Level(rawValue: Int(CGShieldingWindowLevel()))
+    /// Just above the shield window so we appear over the lock-screen wallpaper.
+    /// (macOS may still hide us during the actual password / Touch ID step.)
+    static let lockLevel = NSWindow.Level(rawValue: Int(CGShieldingWindowLevel()) + 1)
+}
+
+/// The real session lock state (polled; the distributed notification alone is
+/// unreliable and can fail to fire).
+enum ScreenLock {
+    static func isLocked() -> Bool {
+        guard let dict = CGSessionCopyCurrentDictionary() as? [String: Any] else { return false }
+        return (dict["CGSSessionScreenIsLocked"] as? Int) == 1
+    }
 }
 
 /// Owns the overlay panel and keeps it covering the main screen.
@@ -38,6 +47,8 @@ final class OverlayController {
     private var panel: OverlayPanel?
     private let engine: LyricsEngine
     private let settings: Settings
+    private var lockTimer: Timer?
+    private var isLocked = false
 
     init(engine: LyricsEngine, settings: Settings) {
         self.engine = engine
@@ -62,18 +73,26 @@ final class OverlayController {
             self, selector: #selector(screensChanged),
             name: NSApplication.didChangeScreenParametersNotification, object: nil
         )
-        // Lock-screen handling uses distributed notifications (system-wide).
+        // Distributed notifications give a fast response…
         let dc = DistributedNotificationCenter.default()
-        dc.addObserver(self, selector: #selector(screenLocked),
+        dc.addObserver(self, selector: #selector(lockChanged),
                        name: NSNotification.Name("com.apple.screenIsLocked"), object: nil)
-        dc.addObserver(self, selector: #selector(screenUnlocked),
+        dc.addObserver(self, selector: #selector(lockChanged),
                        name: NSNotification.Name("com.apple.screenIsUnlocked"), object: nil)
-        setLocked(Self.screenIsLocked())   // in case we launch while locked
+        // …but we also POLL the real lock state every second, because those
+        // notifications are unreliable and sometimes never fire.
+        let t = Timer(timeInterval: 1.0, repeats: true) { [weak self] _ in
+            Task { @MainActor in self?.applyLockState() }
+        }
+        RunLoop.main.add(t, forMode: .common)
+        lockTimer = t
+        applyLockState()
     }
 
     func hide() {
         panel?.orderOut(nil)
         panel = nil
+        lockTimer?.invalidate(); lockTimer = nil
         NotificationCenter.default.removeObserver(self)
         DistributedNotificationCenter.default().removeObserver(self)
     }
@@ -83,34 +102,21 @@ final class OverlayController {
         p.setFrame(screen.frame, display: true)
     }
 
-    // Trust the lock/unlock notifications directly: at the instant the lock
-    // notification fires, the session dictionary may not yet report "locked",
-    // which previously dropped us back to the normal level and hid the overlay.
-    @objc private func screenLocked() { setLocked(true) }
-    @objc private func screenUnlocked() { setLocked(false) }
+    @objc private func lockChanged() { applyLockState() }
 
-    /// Raise to shield level on lock (if opted in) so lyrics show over the lock
-    /// screen; restore the normal level on unlock. Re-asserts shortly after,
-    /// since the lock screen can finish appearing a beat later.
-    private func setLocked(_ locked: Bool) {
+    /// Raise to shield level while locked (if opted in) so lyrics show over the
+    /// lock screen; restore the normal level on unlock. Re-asserts front each
+    /// tick while locked so nothing buries the overlay.
+    private func applyLockState() {
         guard let p = panel else { return }
+        let locked = ScreenLock.isLocked()
         let useLock = locked && settings.showOnLockScreen
-        p.level = useLock ? OverlayPanel.lockLevel : OverlayPanel.normalLevel
+        let level = useLock ? OverlayPanel.lockLevel : OverlayPanel.normalLevel
+        if p.level != level { p.level = level }
         p.collectionBehavior = useLock
             ? [.canJoinAllSpaces, .stationary, .fullScreenAuxiliary, .ignoresCycle, .canJoinAllApplications]
             : [.canJoinAllSpaces, .stationary, .fullScreenAuxiliary, .ignoresCycle]
-        p.orderFrontRegardless()
-        if useLock {
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [weak p] in
-                p?.level = OverlayPanel.lockLevel
-                p?.orderFrontRegardless()
-            }
-        }
-    }
-
-    /// Trusts the real session lock state, not just the (spoofable) notification.
-    private static func screenIsLocked() -> Bool {
-        guard let dict = CGSessionCopyCurrentDictionary() as? [String: Any] else { return false }
-        return (dict["CGSSessionScreenIsLocked"] as? Int) == 1
+        if useLock || locked != isLocked { p.orderFrontRegardless() }
+        isLocked = locked
     }
 }

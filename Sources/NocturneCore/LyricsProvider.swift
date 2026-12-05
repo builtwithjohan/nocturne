@@ -38,15 +38,15 @@ public protocol LyricsProvider: Sendable {
 /// Fetches synced lyrics from LRCLIB (https://lrclib.net), a free, open,
 /// no-auth community lyrics database. Results are cached on disk.
 ///
-/// LRCLIB returns line-level synced lyrics (LRC). When present, Glint parses
+/// LRCLIB returns line-level synced lyrics (LRC). When present, Nocturne parses
 /// them and estimates per-word timing; a small number of entries also carry
-/// `<...>` word tags, which Glint uses directly.
+/// `<...>` word tags, which Nocturne uses directly.
 public final class LRCLIBProvider: LyricsProvider {
     private let session: URLSession
     private let cacheDir: URL
     private let userAgent: String
 
-    public init(cacheDirectory: URL, userAgent: String = "Glint/0.1 (open-source lyrics overlay)") {
+    public init(cacheDirectory: URL, userAgent: String = "Nocturne/0.1 (open-source lyrics overlay)") {
         self.cacheDir = cacheDirectory
         self.userAgent = userAgent
         let config = URLSessionConfiguration.ephemeral
