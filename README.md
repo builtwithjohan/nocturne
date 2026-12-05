@@ -77,11 +77,13 @@ the menu):
   - **Karaoke** — one slim clean line.
 - **Controls:** style, font, size, text/highlight colors, screen position,
   show-while-paused, ±timing nudge, status checklist.
-- **Lock screen:** v1 draws over the **desktop**. Whether the overlay also shows
-  on the macOS *lock screen* is untested and likely needs private/screensaver
-  APIs (ordinary apps can't normally draw there). To check: play a song, press
-  ⌃⌘Q, and see if the words appear. The desktop overlay matches Verci's Windows
-  behavior and is the achievable, open path regardless.
+- **Lock screen:** works. When the screen locks, the overlay rises to the public
+  shield window level (`CGShieldingWindowLevel()`), verified against the real
+  session lock state, so lyrics show on the lock screen — then drops back to a
+  normal level on unlock. Toggle: "Show on lock screen" (on by default). One
+  system limitation: macOS hides shield-level windows while you're actually
+  entering your password / using Touch ID, so the lyrics reappear once the
+  prompt is dismissed. No private APIs or screensaver plugin needed.
 
 ## License
 
