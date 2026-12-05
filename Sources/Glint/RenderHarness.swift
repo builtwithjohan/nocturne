@@ -14,6 +14,23 @@ enum RenderHarness {
     [00:07.00]<00:07.00>each <00:07.40>word <00:07.80>is <00:08.10>sung
     """)
 
+    static func runMenu(outPath: String) {
+        let view = MenuContent()
+            .environmentObject(LyricsEngine.shared)
+            .environmentObject(Settings.shared)
+            .background(Color(white: 0.14))
+        let renderer = ImageRenderer(content: view)
+        renderer.scale = 2
+        guard let img = renderer.nsImage,
+              let tiff = img.tiffRepresentation,
+              let rep = NSBitmapImageRep(data: tiff),
+              let png = rep.representation(using: .png, properties: [:]) else {
+            FileHandle.standardError.write(Data("menu render failed\n".utf8)); exit(2)
+        }
+        do { try png.write(to: URL(fileURLWithPath: outPath)); print("wrote \(outPath)"); exit(0) }
+        catch { FileHandle.standardError.write(Data("write failed: \(error)\n".utf8)); exit(3) }
+    }
+
     static func run(styleID: String, outPath: String) {
         let style = GlintStyle(rawValue: styleID) ?? .kinetic
         let settings = Settings.shared

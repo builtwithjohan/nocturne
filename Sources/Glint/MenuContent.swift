@@ -19,7 +19,8 @@ struct MenuContent: View {
             footer
         }
         .padding(16)
-        .frame(width: 320)
+        .frame(width: 340)
+        .fixedSize(horizontal: false, vertical: true)
     }
 
     // MARK: Header
@@ -82,17 +83,15 @@ struct MenuContent: View {
     // MARK: Style
 
     private var styleSection: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack {
-                Text("Style").font(.caption).foregroundStyle(.secondary)
-                Spacer()
-                Toggle("Preview", isOn: $engine.demoMode)
-                    .toggleStyle(.button).controlSize(.small).font(.caption)
-            }
+        HStack {
+            Text("Style").font(.callout)
             Picker("", selection: $settings.styleID) {
                 ForEach(GlintStyle.allCases) { s in Text(s.label).tag(s.rawValue) }
             }
-            .pickerStyle(.segmented).labelsHidden()
+            .labelsHidden()                       // dropdown (menu) — fits 6 styles
+            Spacer(minLength: 8)
+            Toggle("Preview", isOn: $engine.demoMode)
+                .toggleStyle(.button).controlSize(.small).font(.caption)
         }
     }
 
@@ -115,17 +114,18 @@ struct MenuContent: View {
             }
             HStack {
                 Text("Position").font(.callout)
-                Spacer()
                 Picker("", selection: $settings.anchorID) {
                     ForEach(OverlayAnchor.allCases) { a in Text(a.label).tag(a.rawValue) }
-                }.pickerStyle(.segmented).labelsHidden().frame(width: 180)
-            }
-            HStack(spacing: 16) {
-                ColorPicker("Text", selection: hexBinding(\.textColorHex), supportsOpacity: false)
-                ColorPicker("Highlight", selection: hexBinding(\.highlightColorHex), supportsOpacity: false)
+                }.labelsHidden()
                 Spacer()
-                Button("Reset") { settings.resetColors(); settings.resetSize() }
-                    .controlSize(.small)
+            }
+            HStack(spacing: 14) {
+                ColorPicker("Text", selection: hexBinding(\.textColorHex), supportsOpacity: false)
+                    .fixedSize()
+                ColorPicker("Highlight", selection: hexBinding(\.highlightColorHex), supportsOpacity: false)
+                    .fixedSize()
+                Spacer()
+                Button("Reset") { settings.resetColors() }.controlSize(.small)
             }
             .font(.callout)
             Toggle("Show while paused", isOn: $settings.showWhenPaused).font(.callout)

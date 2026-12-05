@@ -30,6 +30,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             RenderHarness.run(styleID: args[i + 1], outPath: args[i + 2])
             return // RenderHarness calls exit()
         }
+        if let i = args.firstIndex(of: "--render-menu"), args.count > i + 1 {
+            RenderHarness.runMenu(outPath: args[i + 1])
+            return
+        }
 
         // Menu-bar only: no Dock icon, never a foreground app.
         NSApp.setActivationPolicy(.accessory)
