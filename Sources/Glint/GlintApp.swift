@@ -1,0 +1,52 @@
+import SwiftUI
+import AppKit
+import Combine
+
+@main
+struct GlintApp: App {
+    @NSApplicationDelegateAdaptor(AppDelegate.self) private var delegate
+    @StateObject private var engine = LyricsEngine.shared
+    @StateObject private var settings = Settings.shared
+
+    var body: some Scene {
+        MenuBarExtra("Glint", systemImage: "music.note.list") {
+            MenuContent()
+                .environmentObject(engine)
+                .environmentObject(settings)
+        }
+        .menuBarExtraStyle(.window)
+    }
+}
+
+@MainActor
+final class AppDelegate: NSObject, NSApplicationDelegate {
+    private var overlay: OverlayController?
+    private var bag = Set<AnyCancellable>()
+
+    func applicationDidFinishLaunching(_ notification: Notification) {
+        // Offscreen style render for verification:  Glint --render <style> <out.png>
+        let args = CommandLine.arguments
+        if let i = args.firstIndex(of: "--render"), args.count > i + 2 {
+            RenderHarness.run(styleID: args[i + 1], outPath: args[i + 2])
+            return // RenderHarness calls exit()
+        }
+
+        // Menu-bar only: no Dock icon, never a foreground app.
+        NSApp.setActivationPolicy(.accessory)
+
+        let engine = LyricsEngine.shared
+        let settings = Settings.shared
+        engine.start()
+
+        let overlay = OverlayController(engine: engine, settings: settings)
+        self.overlay = overlay
+        if settings.enabled { overlay.show() }
+
+        settings.$enabled
+            .removeDuplicates()
+            .sink { [weak overlay] on in
+                if on { overlay?.show() } else { overlay?.hide() }
+            }
+            .store(in: &bag)
+    }
+}

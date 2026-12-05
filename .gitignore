@@ -1,0 +1,4 @@
+.build/
+Glint.app/
+*.dmg
+.DS_Store
