@@ -3,8 +3,8 @@
 Word-by-word synced lyrics that float on your Mac screen and light up one word
 at a time, in time with the song playing in **Spotify** or **Apple Music**.
 
-An open-source take on the idea behind paid apps like Verci — native, light, and
-smooth. Menu-bar app, transparent click-through overlay, no account, no tracking.
+Native, light, and smooth — a menu-bar app with a transparent, click-through
+overlay. No account, no tracking.
 
 ![Sweep style preview](docs/sweep.png)
 
@@ -21,7 +21,7 @@ smooth. Menu-bar app, transparent click-through overlay, no account, no tracking
 
 ### Word timing
 
-Verci's paid edge is true per-word timing from a private source. It turns out
+Paid lyric apps' edge is true per-word timing from a private source. It turns out
 the **open** data covers this well:
 
 - **Real word-level timing:** LRCLIB ships a word-synced payload (`lyricsfile`,
@@ -90,12 +90,12 @@ the menu):
 
 - **Styles** (menu picker):
   - **Constellation** (default) — words scattered as a star-map joined by thin
-    lines, the sung word brightens and bolds. (Matches Verci's reel hero shot.)
+    lines, the sung word brightens and bolds.
   - **Sweep** — color fills across each word left→right, the classic karaoke wipe.
   - **Stacked** — big words stacked vertically over the blurred album art
     (Spotify artwork; dark gradient otherwise).
   - **Messages** — lyric lines as alternating iMessage bubbles (grey left / blue
-    right) building into a thread. (Verci's "Native Design".)
+    right) building into a thread.
   - **Kinetic** — large current line + faint next line, words blur-fade in.
   - **Karaoke** — one slim clean line.
 - **Controls:** style, font, size, text/highlight colors, screen position,

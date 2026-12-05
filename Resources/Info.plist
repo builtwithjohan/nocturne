@@ -4,6 +4,10 @@
 <dict>
     <key>CFBundleName</key>
     <string>Nocturne</string>
+    <key>CFBundleIconFile</key>
+    <string>AppIcon</string>
+    <key>CFBundleIconName</key>
+    <string>AppIcon</string>
     <key>CFBundleDisplayName</key>
     <string>Nocturne</string>
     <key>CFBundleIdentifier</key>

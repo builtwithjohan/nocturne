@@ -129,6 +129,7 @@ struct MenuContent: View {
             }
             .font(.callout)
             Toggle("Show while paused", isOn: $settings.showWhenPaused).font(.callout)
+            Toggle("Launch at login", isOn: $settings.launchAtLogin).font(.callout)
         }
     }
 
