@@ -6,7 +6,7 @@ at a time, in time with the song playing in **Spotify** or **Apple Music**.
 An open-source take on the idea behind paid apps like Verci — native, light, and
 smooth. Menu-bar app, transparent click-through overlay, no account, no tracking.
 
-![Kinetic style preview](docs/kinetic.png)
+![Sweep style preview](docs/sweep.png)
 
 ## How it works
 
@@ -65,7 +65,9 @@ the menu):
 
 ## Status / scope
 
-- **Styles:** Karaoke (one clean line) and Kinetic (large line + faint next line).
+- **Styles:** Sweep (default — color fills across each word left→right, the
+  classic karaoke wipe), Kinetic (large line + faint next line, words blur-fade
+  in), Karaoke (one slim clean line).
 - **Controls:** style, font, size, text/highlight colors, screen position,
   show-while-paused, ±timing nudge, status checklist.
 - **Lock screen:** v1 draws over the **desktop**. Whether the overlay also shows

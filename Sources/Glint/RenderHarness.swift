@@ -58,6 +58,8 @@ enum RenderHarness {
     @ViewBuilder
     static func frameView(style: GlintStyle, time: Double) -> some View {
         switch style {
+        case .sweep:
+            SweepStyle(lyrics: demo, lineIndex: demo.lineIndex(at: time), time: time)
         case .karaoke:
             KaraokeStyle(lyrics: demo, lineIndex: demo.lineIndex(at: time), time: time)
         case .kinetic:

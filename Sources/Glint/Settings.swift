@@ -1,14 +1,16 @@
 import SwiftUI
 
 enum GlintStyle: String, CaseIterable, Identifiable {
-    case karaoke     // one clean line, each word lights as it is sung
-    case kinetic     // current line large & centered, words rise in
+    case sweep       // color fills across each word left→right as it's sung
+    case kinetic     // current line large & centered, words blur-fade in
+    case karaoke     // one slim clean line, each word lights as it is sung
 
     var id: String { rawValue }
     var label: String {
         switch self {
-        case .karaoke: return "Karaoke"
+        case .sweep: return "Sweep"
         case .kinetic: return "Kinetic"
+        case .karaoke: return "Karaoke"
         }
     }
 }
@@ -53,7 +55,7 @@ final class Settings: ObservableObject {
 
     private init() {
         enabled = (d.object(forKey: "enabled") as? Bool) ?? true
-        styleID = (d.string(forKey: "styleID")) ?? GlintStyle.kinetic.rawValue
+        styleID = (d.string(forKey: "styleID")) ?? GlintStyle.sweep.rawValue
         fontName = (d.string(forKey: "fontName")) ?? "SF Pro Rounded"
         sizeScale = (d.object(forKey: "sizeScale") as? Double) ?? 1.0
         textColorHex = (d.string(forKey: "textColorHex")) ?? "#FFFFFF"

@@ -79,6 +79,7 @@ struct OverlayView: View {
             let time = engine.displayTime()
             let idx = lyrics.lineIndex(at: time)
             switch settings.style {
+            case .sweep: SweepStyle(lyrics: lyrics, lineIndex: idx, time: time)
             case .karaoke: KaraokeStyle(lyrics: lyrics, lineIndex: idx, time: time)
             case .kinetic: KineticStyle(lyrics: lyrics, lineIndex: idx, time: time)
             }
@@ -159,6 +160,118 @@ struct KineticStyle: View {
             j += 1
         }
         return nil
+    }
+}
+
+// MARK: - Sweep: color fills across each word left→right as it's sung
+
+struct SweepStyle: View {
+    @EnvironmentObject var settings: Settings
+    let lyrics: SyncedLyrics
+    let lineIndex: Int?
+    let time: Double
+
+    var body: some View {
+        VStack(spacing: 12) {
+            if let i = lineIndex, lyrics.lines.indices.contains(i),
+               !lyrics.lines[i].words.isEmpty {
+                let line = lyrics.lines[i]
+                SweepWords(words: line.words, time: time,
+                           size: 40 * settings.sizeScale, weight: .semibold)
+                    .id("sweep-\(i)")
+                    .transition(.asymmetric(
+                        insertion: .opacity.combined(with: .offset(y: 12)),
+                        removal: .opacity.combined(with: .offset(y: -12))))
+
+                if let next = nextNonEmpty(after: i) {
+                    Text(lyrics.lines[next].text)
+                        .font(settings.resolvedFont(size: 22 * settings.sizeScale, weight: .regular))
+                        .foregroundStyle(Color(hex: settings.textColorHex).opacity(0.26))
+                        .multilineTextAlignment(.center)
+                        .id("sweep-next-\(next)")
+                        .transition(.opacity)
+                }
+            } else {
+                Color.clear.frame(height: 1)
+            }
+        }
+        .animation(.spring(response: 0.5, dampingFraction: 0.88), value: lineIndex)
+        .shadow(color: .black.opacity(0.6), radius: 12, y: 1)
+    }
+
+    private func nextNonEmpty(after i: Int) -> Int? {
+        var j = i + 1
+        while j < lyrics.lines.count {
+            if !lyrics.lines[j].words.isEmpty { return j }
+            j += 1
+        }
+        return nil
+    }
+}
+
+/// A row of words where the sung portion is color-filled left→right.
+struct SweepWords: View {
+    @EnvironmentObject var settings: Settings
+    let words: [LyricWord]
+    let time: Double
+    let size: CGFloat
+    var weight: Font.Weight = .semibold
+
+    var body: some View {
+        FlowLayout(spacing: 0, lineSpacing: 6) {
+            ForEach(Array(words.enumerated()), id: \.offset) { _, word in
+                SweepWord(
+                    text: word.text + " ",
+                    progress: fill(for: word),
+                    font: settings.resolvedFont(size: size, weight: weight),
+                    base: Color(hex: settings.textColorHex).opacity(0.30),
+                    fill: Color(hex: settings.highlightColorHex)
+                )
+            }
+        }
+        .multilineTextAlignment(.center)
+    }
+
+    /// 0 = unsung (dim), 1 = fully sung (filled). Linear across the word's span.
+    private func fill(for word: LyricWord) -> Double {
+        let dur = max(0.08, word.end - word.start)
+        return min(1, max(0, (time - word.start) / dur))
+    }
+}
+
+/// One word drawn dim, with a bright copy revealed left→right by `progress`,
+/// a short feathered edge giving the smooth karaoke wipe.
+struct SweepWord: View {
+    let text: String
+    let progress: Double
+    let font: Font
+    let base: Color
+    let fill: Color
+
+    var body: some View {
+        Text(text)
+            .font(font)
+            .foregroundStyle(base)
+            .overlay(alignment: .leading) {
+                Text(text)
+                    .font(font)
+                    .foregroundStyle(fill)
+                    .mask(alignment: .leading) {
+                        GeometryReader { g in
+                            let w = g.size.width
+                            let solid = max(0, w * progress - 7)
+                            HStack(spacing: 0) {
+                                Rectangle().fill(.black).frame(width: solid)
+                                LinearGradient(colors: [.black, .clear],
+                                               startPoint: .leading, endPoint: .trailing)
+                                    .frame(width: 14)
+                                Spacer(minLength: 0)
+                            }
+                        }
+                    }
+                    .opacity(progress <= 0.001 ? 0 : 1)
+            }
+            .fixedSize()
     }
 }
 
