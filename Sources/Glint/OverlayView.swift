@@ -300,45 +300,55 @@ struct ConstellationStyle: View {
     let time: Double
 
     var body: some View {
-        // Bounded band so words never scatter across the whole screen.
         GeometryReader { geo in
             ZStack {
                 if let i = lineIndex, lyrics.lines.indices.contains(i),
                    !lyrics.lines[i].words.isEmpty {
                     let line = lyrics.lines[i]
-                    let pts = positions(count: line.words.count, in: geo.size, seed: i)
+                    // Lay the words on a real constellation when the count fits,
+                    // otherwise a free scatter.
+                    let shape = ConstellationCatalog.pick(wordCount: line.words.count, seed: i)
+                    let pts = points(for: line.words.count, shape: shape, in: geo.size, seed: i)
+                    let edges = shape?.edges.map { ($0.a, $0.b) } ?? sequentialEdges(line.words.count)
                     let active = activeIndex(line.words)   // last sung word, -1 if none
+                    let hi = Color(hex: settings.highlightColorHex)
+                    let tx = Color(hex: settings.textColorHex)
 
-                    // Lines draw themselves: a segment to a word appears only once
-                    // that word has actually been sung.
+                    // Star lines + dots. A constellation line appears only once
+                    // BOTH of its stars have been sung — it draws itself.
                     Canvas { ctx, _ in
-                        guard line.words.count > 1 else { return }
-                        let col = Color(hex: settings.highlightColorHex).opacity(0.35)
-                        for k in 0..<(line.words.count - 1) where time >= line.words[k + 1].start {
+                        for (a, b) in edges where a < pts.count && b < pts.count
+                            && time >= line.words[a].start && time >= line.words[b].start {
                             var seg = Path()
-                            seg.move(to: pts[k]); seg.addLine(to: pts[k + 1])
-                            ctx.stroke(seg, with: .color(col),
+                            seg.move(to: pts[a]); seg.addLine(to: pts[b])
+                            ctx.stroke(seg, with: .color(hi.opacity(0.4)),
                                        style: StrokeStyle(lineWidth: 1, lineCap: .round))
+                        }
+                        for k in 0..<pts.count {
+                            let sung = time >= line.words[k].start
+                            guard sung || k <= active + 2 else { continue }
+                            let r: CGFloat = sung ? 2.6 : 1.8
+                            let rect = CGRect(x: pts[k].x - r, y: pts[k].y - r, width: r * 2, height: r * 2)
+                            ctx.fill(Path(ellipseIn: rect),
+                                     with: .color(sung ? hi.opacity(0.95) : tx.opacity(0.35)))
                         }
                     }
 
+                    // Word labels sit just below their star.
                     ForEach(Array(line.words.enumerated()), id: \.offset) { k, w in
                         let sung = time >= w.start
-                        // Reveal sung words, plus up to 2 upcoming words (grey).
-                        // Everything further ahead stays hidden until it's near.
                         let revealed = sung || k <= active + 2
                         if revealed {
                             let isActive = (k == active)
                             Text(w.text)
                                 .font(settings.resolvedFont(
-                                    size: (isActive ? 27 : 22) * settings.sizeScale,
+                                    size: (isActive ? 25 : 20) * settings.sizeScale,
                                     weight: isActive ? .bold : (sung ? .medium : .regular)))
-                                .foregroundStyle(sung ? Color(hex: settings.highlightColorHex)
-                                                      : Color(hex: settings.textColorHex))
+                                .foregroundStyle(sung ? hi : tx)
                                 .opacity(sung ? (isActive ? 1 : 0.85) : 0.3)  // upcoming = grey
                                 .scaleEffect(isActive ? 1.08 : 1)
                                 .shadow(color: .black.opacity(0.6), radius: 8, y: 1)
-                                .position(pts[k])
+                                .position(x: pts[k].x, y: pts[k].y + 18)
                                 .transition(.opacity)
                                 .animation(.easeOut(duration: 0.3), value: revealed)
                                 .animation(.easeOut(duration: 0.2), value: isActive)
@@ -349,7 +359,7 @@ struct ConstellationStyle: View {
             }
             .animation(.easeInOut(duration: 0.4), value: lineIndex)
         }
-        .frame(height: 230 * min(settings.sizeScale, 1.4))
+        .frame(height: 300 * min(settings.sizeScale, 1.4))
     }
 
     /// Index of the last word that has started, or -1 if none has yet.
@@ -359,21 +369,36 @@ struct ConstellationStyle: View {
         return idx
     }
 
-    private func positions(count: Int, in size: CGSize, seed: Int) -> [CGPoint] {
+    private func sequentialEdges(_ n: Int) -> [(Int, Int)] {
+        guard n > 1 else { return [] }
+        return (0..<(n - 1)).map { ($0, $0 + 1) }
+    }
+
+    /// Screen points for the words: a real constellation's stars (fitted, aspect
+    /// mostly preserved) when available, else a left-to-right scatter.
+    private func points(for count: Int, shape: Constellation?, in size: CGSize, seed: Int) -> [CGPoint] {
+        if let c = shape {
+            let availW = size.width * 0.72
+            let availH = size.height * 0.92
+            let base = min(availW, availH)
+            let sx = min(availW, base * 1.9)   // allow horizontal spread
+            let sy = base
+            let ox = (size.width - sx) / 2
+            let oy = (size.height - sy) / 2
+            return c.stars.map { CGPoint(x: ox + $0.x * sx, y: oy + $0.y * sy) }
+        }
+        // Fallback scatter for very short / very long lines.
         guard count > 0 else { return [] }
         var rng = Seeded(seed: UInt64(seed + 1))
-        let insetX = size.width * 0.20, insetY = size.height * 0.28
+        let insetX = size.width * 0.18, insetY = size.height * 0.30
         let w = max(1, size.width - insetX * 2), h = max(1, size.height - insetY * 2)
-        var pts: [CGPoint] = []
-        for k in 0..<count {
+        return (0..<count).map { k in
             let fx = count == 1 ? 0.5 : Double(k) / Double(count - 1)
             let jx = (rng.unit() - 0.5) * 0.12
             let jy = (rng.unit() - 0.5) * 0.9
-            let x = insetX + w * min(1, max(0, fx + jx))
-            let y = insetY + h * (0.5 + jy)
-            pts.append(CGPoint(x: x, y: y))
+            return CGPoint(x: insetX + w * min(1, max(0, fx + jx)),
+                           y: insetY + h * (0.5 + jy))
         }
-        return pts
     }
 }
 

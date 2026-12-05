@@ -27,9 +27,9 @@ final class OverlayPanel: NSPanel {
 
     /// Normal floating level (above windows, below the lock screen).
     static let normalLevel = NSWindow.Level.screenSaver
-    /// Shield level: the only public level that can appear over the lock screen.
-    /// One below the shield so the password / Touch ID panel still renders above us.
-    static let lockLevel = NSWindow.Level(rawValue: Int(CGShieldingWindowLevel()) - 1)
+    /// Shield level: the public level that appears over the lock screen. (macOS
+    /// still hides shield-level windows during the actual password/Touch ID step.)
+    static let lockLevel = NSWindow.Level(rawValue: Int(CGShieldingWindowLevel()))
 }
 
 /// Owns the overlay panel and keeps it covering the main screen.
@@ -68,7 +68,7 @@ final class OverlayController {
                        name: NSNotification.Name("com.apple.screenIsLocked"), object: nil)
         dc.addObserver(self, selector: #selector(screenUnlocked),
                        name: NSNotification.Name("com.apple.screenIsUnlocked"), object: nil)
-        applyLevel()
+        setLocked(Self.screenIsLocked())   // in case we launch while locked
     }
 
     func hide() {
@@ -83,21 +83,29 @@ final class OverlayController {
         p.setFrame(screen.frame, display: true)
     }
 
-    @objc private func screenLocked() { applyLevel() }
-    @objc private func screenUnlocked() { applyLevel() }
+    // Trust the lock/unlock notifications directly: at the instant the lock
+    // notification fires, the session dictionary may not yet report "locked",
+    // which previously dropped us back to the normal level and hid the overlay.
+    @objc private func screenLocked() { setLocked(true) }
+    @objc private func screenUnlocked() { setLocked(false) }
 
-    /// Raise to shield level while the screen is actually locked (and the user
-    /// opted in), so lyrics show over the lock screen; otherwise the normal level.
-    private func applyLevel() {
+    /// Raise to shield level on lock (if opted in) so lyrics show over the lock
+    /// screen; restore the normal level on unlock. Re-asserts shortly after,
+    /// since the lock screen can finish appearing a beat later.
+    private func setLocked(_ locked: Bool) {
         guard let p = panel else { return }
-        let locked = settings.showOnLockScreen && Self.screenIsLocked()
-        p.level = locked ? OverlayPanel.lockLevel : OverlayPanel.normalLevel
-        if locked {
-            // Needed so the panel joins the lock screen across apps/spaces.
-            p.collectionBehavior = [.canJoinAllSpaces, .stationary,
-                                    .fullScreenAuxiliary, .ignoresCycle, .canJoinAllApplications]
-        }
+        let useLock = locked && settings.showOnLockScreen
+        p.level = useLock ? OverlayPanel.lockLevel : OverlayPanel.normalLevel
+        p.collectionBehavior = useLock
+            ? [.canJoinAllSpaces, .stationary, .fullScreenAuxiliary, .ignoresCycle, .canJoinAllApplications]
+            : [.canJoinAllSpaces, .stationary, .fullScreenAuxiliary, .ignoresCycle]
         p.orderFrontRegardless()
+        if useLock {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [weak p] in
+                p?.level = OverlayPanel.lockLevel
+                p?.orderFrontRegardless()
+            }
+        }
     }
 
     /// Trusts the real session lock state, not just the (spoofable) notification.

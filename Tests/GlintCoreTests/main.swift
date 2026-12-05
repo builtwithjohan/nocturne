@@ -177,6 +177,20 @@ group("word-sync YAML parsing") {
     expect(s.lines[1].words.map(\.text) == ["Look", "you"], "line1 words")
 }
 
+group("constellation catalog") {
+    // Picks a constellation with exactly the requested star count.
+    for n in 3...8 {
+        if let c = ConstellationCatalog.pick(wordCount: n, seed: 0) {
+            expect(c.stars.count == n, "count \(n) → \(c.name) has \(c.stars.count) stars")
+            let valid = c.edges.allSatisfy { $0.a >= 0 && $0.a < n && $0.b >= 0 && $0.b < n }
+            expect(valid, "\(c.name) edges reference valid stars")
+        } else {
+            expect(false, "no constellation for \(n) words")
+        }
+    }
+    expect(ConstellationCatalog.pick(wordCount: 99, seed: 0) == nil, "no shape for huge lines")
+}
+
 // Optional live end-to-end check against LRCLIB:  GLINT_LIVE=1 swift run GlintCoreTests
 if ProcessInfo.processInfo.environment["GLINT_LIVE"] == "1" {
     print("• LIVE LRCLIB fetch")
