@@ -41,13 +41,21 @@ there for when a track is slightly off.
 ## Build & run
 
 Requires the Swift toolchain (Xcode Command Line Tools — no full Xcode needed).
+Install those with `xcode-select --install` if you don't have them.
 
 ```bash
+git clone https://github.com/builtwithjohan/nocturne.git
+cd nocturne
 ./build.sh            # builds Nocturne.app (release) and ad-hoc signs it
-open ./Nocturne.app      # launches the menu-bar app
+open ./Nocturne.app   # launches the menu-bar app (look for the ♪ in the menu bar)
 ```
 
-First time you play a song, macOS will ask to let Nocturne control Spotify / Music —
+The build is **ad-hoc signed** (no Apple Developer account), so Gatekeeper may
+warn the first time. Because you built it yourself from source it isn't
+quarantined and should just open; if macOS still blocks it, right-click
+`Nocturne.app` → **Open**, or run `xattr -dr com.apple.quarantine ./Nocturne.app`.
+
+First time you play a song, macOS asks to let Nocturne control Spotify / Music —
 click **OK**. If you miss it, the menu has an "Open Automation Settings" button.
 
 Run the logic tests:
@@ -77,13 +85,12 @@ the menu):
   - **Karaoke** — one slim clean line.
 - **Controls:** style, font, size, text/highlight colors, screen position,
   show-while-paused, ±timing nudge, status checklist.
-- **Lock screen:** works. When the screen locks, the overlay rises to the public
-  shield window level (`CGShieldingWindowLevel()`), verified against the real
-  session lock state, so lyrics show on the lock screen — then drops back to a
-  normal level on unlock. Toggle: "Show on lock screen" (on by default). One
-  system limitation: macOS hides shield-level windows while you're actually
-  entering your password / using Touch ID, so the lyrics reappear once the
-  prompt is dismissed. No private APIs or screensaver plugin needed.
+- **Where it shows:** a transparent, click-through overlay on your desktop,
+  above your windows, on every Space and over full-screen apps. It does **not**
+  draw on the macOS lock / login screen — on current macOS the window server
+  won't composite an ordinary app's windows onto the lock surface, and the only
+  route around that is a screensaver plugin (a different kind of build). So
+  Nocturne is a desktop overlay, not a lock-screen one.
 
 ## License
 

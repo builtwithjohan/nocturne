@@ -44,7 +44,6 @@ final class Settings: ObservableObject {
     @Published var nudge: Double { didSet { d.set(nudge, forKey: "nudge") } }
     @Published var anchorID: String { didSet { d.set(anchorID, forKey: "anchorID") } }
     @Published var showWhenPaused: Bool { didSet { d.set(showWhenPaused, forKey: "showWhenPaused") } }
-    @Published var showOnLockScreen: Bool { didSet { d.set(showOnLockScreen, forKey: "showOnLockScreen") } }
 
     var style: NocturneStyle { NocturneStyle(rawValue: styleID) ?? .karaoke }
     var anchor: OverlayAnchor { OverlayAnchor(rawValue: anchorID) ?? .bottom }
@@ -70,7 +69,6 @@ final class Settings: ObservableObject {
         nudge = (d.object(forKey: "nudge") as? Double) ?? 0.0
         anchorID = (d.string(forKey: "anchorID")) ?? OverlayAnchor.bottom.rawValue
         showWhenPaused = (d.object(forKey: "showWhenPaused") as? Bool) ?? true
-        showOnLockScreen = (d.object(forKey: "showOnLockScreen") as? Bool) ?? true
     }
 
     func resetColors() {

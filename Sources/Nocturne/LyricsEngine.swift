@@ -118,20 +118,6 @@ final class LyricsEngine: ObservableObject {
     }
 
     private func apply(_ snap: PlayerSnapshot) {
-        // While the screen is locked, reading the player via Apple Events can
-        // fail or return idle; don't blank the lyrics — keep showing the last
-        // track so they stay on the lock screen.
-        if ScreenLock.isLocked() {
-            switch snap {
-            case .playing(let np), .paused(let np):
-                clock.update(position: np.positionSec, isPlaying: np.isPlaying)
-                setTrack(np)
-            default:
-                break   // keep current track/lyrics frozen
-            }
-            return
-        }
-
         var s = StatusInfo()
         switch snap {
         case .noApp:
