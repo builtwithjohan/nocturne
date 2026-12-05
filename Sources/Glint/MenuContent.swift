@@ -129,6 +129,11 @@ struct MenuContent: View {
             }
             .font(.callout)
             Toggle("Show while paused", isOn: $settings.showWhenPaused).font(.callout)
+            VStack(alignment: .leading, spacing: 1) {
+                Toggle("Show on lock screen", isOn: $settings.showOnLockScreen).font(.callout)
+                Text("Experimental · hidden while entering your password")
+                    .font(.caption2).foregroundStyle(.secondary)
+            }
         }
     }
 

@@ -307,33 +307,44 @@ struct ConstellationStyle: View {
                    !lyrics.lines[i].words.isEmpty {
                     let line = lyrics.lines[i]
                     let pts = positions(count: line.words.count, in: geo.size, seed: i)
-                    let active = activeIndex(line.words)
+                    let active = activeIndex(line.words)   // last sung word, -1 if none
 
+                    // Lines draw themselves: a segment to a word appears only once
+                    // that word has actually been sung.
                     Canvas { ctx, _ in
-                        guard pts.count > 1 else { return }
-                        var path = Path()
-                        path.move(to: pts[0])
-                        for k in 1..<pts.count { path.addLine(to: pts[k]) }
-                        ctx.stroke(path, with: .color(Color(hex: settings.textColorHex).opacity(0.18)),
-                                   style: StrokeStyle(lineWidth: 1, lineCap: .round, lineJoin: .round))
+                        guard line.words.count > 1 else { return }
+                        let col = Color(hex: settings.highlightColorHex).opacity(0.35)
+                        for k in 0..<(line.words.count - 1) where time >= line.words[k + 1].start {
+                            var seg = Path()
+                            seg.move(to: pts[k]); seg.addLine(to: pts[k + 1])
+                            ctx.stroke(seg, with: .color(col),
+                                       style: StrokeStyle(lineWidth: 1, lineCap: .round))
+                        }
                     }
 
                     ForEach(Array(line.words.enumerated()), id: \.offset) { k, w in
                         let sung = time >= w.start
-                        let isActive = (k == active)
-                        Text(w.text)
-                            .font(settings.resolvedFont(size: (isActive ? 27 : 22) * settings.sizeScale,
-                                                        weight: isActive ? .bold : .medium))
-                            .foregroundStyle(sung ? Color(hex: settings.highlightColorHex)
-                                                  : Color(hex: settings.textColorHex))
-                            .opacity(sung ? (isActive ? 1 : 0.9) : 0.28)
-                            .scaleEffect(isActive ? 1.08 : 1)
-                            .shadow(color: .black.opacity(0.6), radius: 8, y: 1)
-                            .position(pts[k])
-                            .animation(.easeOut(duration: 0.2), value: isActive)
+                        // Reveal sung words, plus up to 2 upcoming words (grey).
+                        // Everything further ahead stays hidden until it's near.
+                        let revealed = sung || k <= active + 2
+                        if revealed {
+                            let isActive = (k == active)
+                            Text(w.text)
+                                .font(settings.resolvedFont(
+                                    size: (isActive ? 27 : 22) * settings.sizeScale,
+                                    weight: isActive ? .bold : (sung ? .medium : .regular)))
+                                .foregroundStyle(sung ? Color(hex: settings.highlightColorHex)
+                                                      : Color(hex: settings.textColorHex))
+                                .opacity(sung ? (isActive ? 1 : 0.85) : 0.3)  // upcoming = grey
+                                .scaleEffect(isActive ? 1.08 : 1)
+                                .shadow(color: .black.opacity(0.6), radius: 8, y: 1)
+                                .position(pts[k])
+                                .transition(.opacity)
+                                .animation(.easeOut(duration: 0.3), value: revealed)
+                                .animation(.easeOut(duration: 0.2), value: isActive)
+                        }
                     }
                     .id(i)
-                    .transition(.opacity)
                 }
             }
             .animation(.easeInOut(duration: 0.4), value: lineIndex)
@@ -341,8 +352,9 @@ struct ConstellationStyle: View {
         .frame(height: 230 * min(settings.sizeScale, 1.4))
     }
 
+    /// Index of the last word that has started, or -1 if none has yet.
     private func activeIndex(_ words: [LyricWord]) -> Int {
-        var idx = 0
+        var idx = -1
         for (k, w) in words.enumerated() where time >= w.start { idx = k }
         return idx
     }
