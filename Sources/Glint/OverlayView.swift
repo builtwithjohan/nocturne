@@ -52,14 +52,18 @@ struct OverlayView: View {
 
     var body: some View {
         GeometryReader { geo in
+            // The lyrics live in a bounded band, never the whole screen, so the
+            // overlay doesn't visually cover other windows. It's also fully
+            // click-through (the window ignores mouse events).
+            let boxW = min(max(360, geo.size.width - 160), 1000)
             // Steady frame cadence while showing; fully paused when idle so an
             // empty overlay costs no CPU.
             TimelineView(.animation(minimumInterval: nil, paused: !engine.shouldShow)) { _ in
                 content
-                    .frame(width: geo.size.width, height: geo.size.height,
-                           alignment: alignment)
-                    .padding(.horizontal, 64)
-                    .padding(.vertical, 90)
+                    .frame(width: boxW, alignment: .center)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: alignment)
+                    .padding(.horizontal, 60)
+                    .padding(.vertical, 80)
             }
         }
         .allowsHitTesting(false)
@@ -296,6 +300,7 @@ struct ConstellationStyle: View {
     let time: Double
 
     var body: some View {
+        // Bounded band so words never scatter across the whole screen.
         GeometryReader { geo in
             ZStack {
                 if let i = lineIndex, lyrics.lines.indices.contains(i),
@@ -333,6 +338,7 @@ struct ConstellationStyle: View {
             }
             .animation(.easeInOut(duration: 0.4), value: lineIndex)
         }
+        .frame(height: 230 * min(settings.sizeScale, 1.4))
     }
 
     private func activeIndex(_ words: [LyricWord]) -> Int {
@@ -369,59 +375,61 @@ struct StackedStyle: View {
     let artworkURL: String?
 
     var body: some View {
-        GeometryReader { geo in
-            ZStack {
-                background(size: geo.size)
-                if let i = lineIndex, lyrics.lines.indices.contains(i),
-                   !lyrics.lines[i].words.isEmpty {
-                    let words = lyrics.lines[i].words
-                    let size = fontSize(for: words.count)
-                    VStack(alignment: .leading, spacing: size * 0.08) {
-                        ForEach(Array(words.enumerated()), id: \.offset) { _, w in
-                            let sung = time >= w.start
-                            Text(w.text)
-                                .font(settings.resolvedFont(size: size, weight: .heavy))
-                                .foregroundStyle(sung ? Color(hex: settings.highlightColorHex)
-                                                      : Color(hex: settings.textColorHex).opacity(0.5))
-                                .shadow(color: .black.opacity(0.7), radius: 10, y: 2)
-                        }
+        Group {
+            if let i = lineIndex, lyrics.lines.indices.contains(i),
+               !lyrics.lines[i].words.isEmpty {
+                let words = lyrics.lines[i].words
+                let size = fontSize(for: words.count)
+                VStack(alignment: .leading, spacing: size * 0.06) {
+                    ForEach(Array(words.enumerated()), id: \.offset) { _, w in
+                        let sung = time >= w.start
+                        Text(w.text)
+                            .font(settings.resolvedFont(size: size, weight: .heavy))
+                            .foregroundStyle(sung ? Color(hex: settings.highlightColorHex)
+                                                  : Color(hex: settings.textColorHex).opacity(0.5))
+                            .shadow(color: .black.opacity(0.7), radius: 8, y: 2)
                     }
-                    .frame(maxWidth: geo.size.width, alignment: .leading)
-                    .padding(.horizontal, 24)
-                    .id(i)
-                    .transition(.asymmetric(insertion: .opacity.combined(with: .offset(y: 24)),
-                                            removal: .opacity))
                 }
+                .padding(.vertical, 22)
+                .padding(.horizontal, 30)
+                .background(cardBackground)   // art/gradient bounded to the card only
+                .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
+                .shadow(color: .black.opacity(0.4), radius: 18, y: 6)
+                .id(i)
+                .transition(.asymmetric(insertion: .opacity.combined(with: .offset(y: 24)),
+                                        removal: .opacity))
             }
-            .animation(.spring(response: 0.5, dampingFraction: 0.85), value: lineIndex)
         }
+        .animation(.spring(response: 0.5, dampingFraction: 0.85), value: lineIndex)
     }
 
     private func fontSize(for count: Int) -> CGFloat {
-        let base: CGFloat = 50
+        let base: CGFloat = 46
         let scaled = count > 5 ? base * 5 / CGFloat(count) : base
         return max(24, scaled) * settings.sizeScale
     }
 
-    @ViewBuilder private func background(size: CGSize) -> some View {
-        if let s = artworkURL, let url = URL(string: s) {
-            AsyncImage(url: url) { phase in
-                if let img = phase.image {
-                    img.resizable().scaledToFill()
-                        .frame(width: size.width, height: size.height)
-                        .clipped().blur(radius: 34).overlay(Color.black.opacity(0.45))
-                } else {
-                    darkGradient
+    /// The album art (blurred + darkened) or a dark gradient, filling only the
+    /// card behind the words — never the whole screen.
+    @ViewBuilder private var cardBackground: some View {
+        ZStack {
+            darkGradient
+            if let s = artworkURL, let url = URL(string: s) {
+                AsyncImage(url: url) { phase in
+                    if let img = phase.image {
+                        img.resizable().scaledToFill()
+                            .blur(radius: 26)
+                            .overlay(Color.black.opacity(0.42))
+                    } else {
+                        Color.clear
+                    }
                 }
             }
-            .frame(width: size.width, height: size.height)
-        } else {
-            darkGradient
         }
     }
 
     private var darkGradient: some View {
-        LinearGradient(colors: [Color(white: 0.10), Color(white: 0.03)],
+        LinearGradient(colors: [Color(white: 0.12), Color(white: 0.04)],
                        startPoint: .topLeading, endPoint: .bottomTrailing)
     }
 }
