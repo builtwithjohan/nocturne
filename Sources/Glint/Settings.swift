@@ -61,7 +61,7 @@ final class Settings: ObservableObject {
 
     private init() {
         enabled = (d.object(forKey: "enabled") as? Bool) ?? true
-        styleID = (d.string(forKey: "styleID")) ?? GlintStyle.sweep.rawValue
+        styleID = (d.string(forKey: "styleID")) ?? GlintStyle.constellation.rawValue
         fontName = (d.string(forKey: "fontName")) ?? "SF Pro Rounded"
         sizeScale = (d.object(forKey: "sizeScale") as? Double) ?? 1.0
         textColorHex = (d.string(forKey: "textColorHex")) ?? "#FFFFFF"

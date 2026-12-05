@@ -66,10 +66,9 @@ the menu):
 ## Status / scope
 
 - **Styles** (menu picker):
-  - **Sweep** (default) — color fills across each word left→right, the classic
-    karaoke wipe.
-  - **Constellation** — words scattered as a star-map joined by thin lines, the
-    sung word brightens and bolds. (Matches Verci's reel hero shot.)
+  - **Constellation** (default) — words scattered as a star-map joined by thin
+    lines, the sung word brightens and bolds. (Matches Verci's reel hero shot.)
+  - **Sweep** — color fills across each word left→right, the classic karaoke wipe.
   - **Stacked** — big words stacked vertically over the blurred album art
     (Spotify artwork; dark gradient otherwise).
   - **Messages** — lyric lines as alternating iMessage bubbles (grey left / blue
